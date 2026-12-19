@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tonex-plug-pwa-v2';
+const CACHE_NAME = 'txp-live-pwa-v8';
 const ASSETS = [
   './',
   './index.html',

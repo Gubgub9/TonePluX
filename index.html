@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0c10">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <title>TONEX Plug Control × Chocolate</title>
+  <title>TXP Live</title>
   <style>
     :root {
       --bg: #0b0c10;
@@ -15,7 +15,7 @@
       --border: #2c3140;
       --text: #f9fafb;
       --muted: #9ca3af;
-      --accent: #f97316;
+      --accent: #ffa914;
       --green: #22c55e;
       --blue: #3b82f6;
     }
@@ -31,8 +31,10 @@
       margin-bottom: 10px; gap: 6px;
     }
     .brand-wrap { display: flex; align-items: center; gap: 6px; }
-    .brand { font-weight: 900; font-size: 16px; letter-spacing: 0.4px; }
-    .brand span { color: var(--accent); }
+    .brand { font-weight: 900; font-size: 16px; letter-spacing: 0.8px; display: inline-flex; align-items: center; gap: 6px; }
+    .brand .brand-x { color: transparent; -webkit-text-stroke: 1.3px var(--text); }
+    .brand .live-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 13px; letter-spacing: 1px; }
+    .brand .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 7px var(--green); }
     .bat-badge {
       font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
       background: var(--panel-light); border: 1px solid var(--border); color: #86efac;
@@ -177,7 +179,7 @@
       background: #1e293b; color: var(--muted); flex-shrink: 0;
     }
     .sync-dot.ok { background: #1e3a8a; color: #93c5fd; }
-    .sync-dot.busy { background: #431407; color: #fdba74; }
+    .sync-dot.busy { background: #332408; color: #ffa914; }
 
     .save-btn {
       height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
@@ -186,7 +188,7 @@
     }
     .save-btn.dirty {
       background: var(--accent); color: #000; border-color: var(--accent);
-      box-shadow: 0 0 10px rgba(249, 115, 22, 0.45);
+      box-shadow: 0 0 10px rgba(255, 169, 20, 0.35);
     }
     .save-btn.saving {
       background: #1d4ed8; color: #fff; border-color: #3b82f6;
@@ -228,7 +230,7 @@
       overflow: hidden; display: flex; flex-direction: column;
     }
     .pedal-tile.span-2 { grid-column: span 2; }
-    .pedal-tile.selected { border-color: var(--accent); background: #221811; }
+    .pedal-tile.selected { border-color: var(--accent); background: #211a0d; }
     .pedal-top {
       padding: 9px 4px 7px; text-align: center; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -323,7 +325,7 @@
 
   <div class="top-bar">
     <div class="brand-wrap">
-      <div class="brand">TONEX <span>PLUG</span></div>
+      <div class="brand">T<span class="brand-x">X</span>P <span class="live-badge"><span class="live-dot"></span>LIVE</span></div>
       <span id="batBadge" class="bat-badge">--%</span>
     </div>
     <div class="conn-group">
@@ -437,7 +439,7 @@
     let syncProgressText = '';
     let batteryLevel = null;
     let bankColors = [
-      '#ffa500', '#00ff00', '#2f00ff', '#0fff2f', '#ff0000',
+      '#ffa914', '#00ff00', '#2f00ff', '#0fff2f', '#ff0000',
       '#0000ff', '#bfbfbf', '#00ffff', '#9fff00', '#ff00ff'
     ];
     // 30-slot preset cache: presetCache[slot] = { name, bpm, floats }
@@ -1636,7 +1638,7 @@
       const pKey = String(activePreset);
       const hasSave = !!(store.presets[pKey] && store.presets[pKey].changes && Object.keys(store.presets[pKey].changes).length);
       const cached = presetCache[activePreset];
-      const bColor = bankColors[Math.floor(activePreset / 3)] || '#f97316';
+      const bColor = bankColors[Math.floor(activePreset / 3)] || '#ffa914';
 
       const led = document.getElementById('bankLed');
       led.style.background = bColor;
@@ -1666,7 +1668,7 @@
     function renderPresetSlots() {
       const container = document.getElementById('presetSlots');
       container.innerHTML = '';
-      const bColor = bankColors[currentBank] || '#f97316';
+      const bColor = bankColors[currentBank] || '#ffa914';
       ['A', 'B', 'C'].forEach((letter, idx) => {
         const pIdx = currentBank * 3 + idx;
         const saved = store.presets[String(pIdx)];

@@ -1,7 +1,7 @@
 {
-  "name": "TONEX Plug Control",
-  "short_name": "TONEX Plug",
-  "description": "Web Bluetooth controller for TONEX Plug & Chocolate MIDI",
+  "name": "TXP Live",
+  "short_name": "TXP Live",
+  "description": "Web Bluetooth live controller for TONEX Plug & Chocolate MIDI",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
