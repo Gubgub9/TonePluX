@@ -1,4 +1,4 @@
-const CACHE_NAME = 'txp-live-pwa-v8';
+const CACHE_NAME = 'txp-live-pwa-v9';
 const ASSETS = [
   './',
   './index.html',
