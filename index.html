@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <title>TONEX Plug Control × Chocolate</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --panel: #15171e;
+      --panel-light: #1f222c;
+      --border: #2c3140;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #f97316;
+      --green: #22c55e;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    body {
+      margin: 0; padding: 10px; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 540px; margin-inline: auto; padding-bottom: 28px;
+    }
+
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 6px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 6px; }
+    .brand { font-weight: 900; font-size: 16px; letter-spacing: 0.4px; }
+    .brand span { color: var(--accent); }
+    .bat-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: var(--panel-light); border: 1px solid var(--border); color: #86efac;
+      display: none;
+    }
+    .bat-badge.show { display: inline-block; }
+    .bat-badge.low { color: #f87171; border-color: #7f1d1d; }
+
+    .conn-group { display: flex; gap: 5px; align-items: center; }
+    .conn-btn {
+      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-size: 12px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+    }
+    .conn-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+    .conn-btn.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .sync-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sync-btn.syncing { color: var(--accent); border-color: var(--accent); }
+    .tuner-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-size: 11px; font-weight: 900; cursor: pointer;
+    }
+    .tuner-btn.active {
+      background: var(--green); color: #000; border-color: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
+    }
+
+    /* Tuner Panel */
+    .tuner-card { display: none; }
+    .tuner-card.show { display: block; }
+    .tuner-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .tuner-title { font-size: 13px; font-weight: 900; color: var(--green); letter-spacing: 0.4px; }
+    .tuner-ref { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: 6px; }
+    .tuner-close {
+      padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .tuner-readout {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 8px 10px;
+    }
+    .tuner-arrow {
+      font-size: 20px; font-weight: 900; color: #374151; width: 46px; text-align: center;
+      transition: color 0.08s;
+    }
+    .tuner-arrow.flat-on { color: var(--accent); }
+    .tuner-arrow.sharp-on { color: #ef4444; }
+    .tuner-center { text-align: center; flex: 1; }
+    .tuner-note {
+      font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: 1px; color: var(--text);
+      font-family: inherit; font-variant-numeric: tabular-nums;
+    }
+    .tuner-note.in-tune { color: var(--green); text-shadow: 0 0 12px rgba(34, 197, 94, 0.45); }
+    .tuner-cents {
+      font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 2px;
+      font-family: inherit; font-variant-numeric: tabular-nums;
+    }
+    .tuner-cents.in-tune { color: var(--green); }
+    .tuner-meter {
+      position: relative; height: 14px; border-radius: 7px;
+      background: #0f1117; border: 1px solid var(--border); overflow: hidden;
+    }
+    .tuner-sweet {
+      position: absolute; left: 46%; width: 8%; top: 0; bottom: 0;
+      background: rgba(34, 197, 94, 0.25); border-left: 1px solid rgba(34, 197, 94, 0.5);
+      border-right: 1px solid rgba(34, 197, 94, 0.5);
+    }
+    .tuner-needle {
+      position: absolute; top: 1px; bottom: 1px; width: 6px; margin-left: -3px;
+      left: 50%; border-radius: 3px; background: #4b5563;
+      transition: left 0.05s linear;
+    }
+    .tuner-needle.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .tuner-needle.in-tune { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .tuner-scale {
+      display: flex; justify-content: space-between; font-size: 10px; font-weight: 700;
+      color: var(--muted); margin-top: 4px; padding: 0 2px;
+    }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+
+    /* Preset Header & SAVE */
+    .preset-top {
+      display: flex; align-items: center; gap: 4px; margin-bottom: 10px;
+    }
+    .step-btn {
+      height: 46px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-weight: 900; cursor: pointer;
+      flex-shrink: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 0 3px; line-height: 1.05;
+    }
+    .bank-step { width: 30px; font-size: 12px; letter-spacing: -1px; color: #d1d5db; }
+    .cc-step { min-width: 44px; font-size: 14px; gap: 2px; }
+    .step-cc {
+      font-size: 8.5px; font-weight: 700; color: var(--muted); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .preset-now {
+      flex: 1; min-width: 0; height: 46px; background: #0f1117; border: 1px solid var(--border);
+      border-radius: 8px; padding: 0 8px;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      position: relative; overflow: hidden;
+    }
+    .preset-now-main {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .bank-led {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent); box-shadow: 0 0 6px var(--accent);
+    }
+    .preset-code { font-size: 19px; font-weight: 900; color: var(--accent); flex-shrink: 0; line-height: 1; }
+    .preset-pc {
+      font-size: 10px; font-weight: 700; color: var(--muted); flex-shrink: 0;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .preset-name {
+      font-size: 12px; font-weight: 700; color: #e5e7eb;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; max-width: 100%;
+    }
+    .preset-name:empty { display: none; }
+    @media (max-width: 460px) {
+      .preset-now { flex-direction: column; gap: 2px; padding: 2px 6px; }
+      .preset-code { font-size: 16px; }
+      .preset-name { font-size: 10.5px; }
+    }
+    .preset-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 8px; gap: 8px;
+    }
+    .preset-actions { display: flex; align-items: center; gap: 6px; }
+    .sync-dot {
+      font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px;
+      background: #1e293b; color: var(--muted); flex-shrink: 0;
+    }
+    .sync-dot.ok { background: #1e3a8a; color: #93c5fd; }
+    .sync-dot.busy { background: #431407; color: #fdba74; }
+
+    .save-btn {
+      height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-size: 12px; font-weight: 900;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .save-btn.dirty {
+      background: var(--accent); color: #000; border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.45);
+    }
+    .save-btn.saving {
+      background: #1d4ed8; color: #fff; border-color: #3b82f6;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.45); cursor: wait;
+    }
+    .save-btn:disabled { pointer-events: none; opacity: 0.92; }
+    .reset-btn {
+      height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--muted); font-size: 12px; font-weight: 800;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .reset-btn.hidden { display: none; }
+
+    .preset-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .slot-btn {
+      padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-weight: 900; font-size: 13px;
+      cursor: pointer; position: relative; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px; min-height: 42px;
+    }
+    .slot-sub {
+      font-size: 9px; font-weight: 700; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .slot-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .slot-btn.active .slot-sub { color: #271204; }
+    .slot-btn.has-save::after {
+      content: ""; position: absolute; top: 4px; right: 5px;
+      width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    }
+    .slot-btn.active.has-save::after { background: #000; }
+
+    /* 4x2 Pedalboard (AMP spans 2 columns for clean alignment + direct ON/OFF footswitch) */
+    .pedal-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px;
+    }
+    .pedal-tile {
+      background: var(--panel); border: 2px solid var(--border); border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .pedal-tile.span-2 { grid-column: span 2; }
+    .pedal-tile.selected { border-color: var(--accent); background: #221811; }
+    .pedal-top {
+      padding: 9px 4px 7px; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .pedal-name { font-size: 12px; font-weight: 900; color: #e5e7eb; }
+    .pedal-sub {
+      font-size: 9px; color: var(--muted); font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 95%;
+    }
+    .pedal-foot {
+      border: none; border-top: 1px solid var(--border); background: #1a1d26;
+      color: #6b7280; font-size: 10px; font-weight: 900; padding: 7px 0;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .pedal-foot .led { width: 7px; height: 7px; border-radius: 50%; background: #374151; }
+    .pedal-tile.on .pedal-foot { background: #102a1a; color: #86efac; }
+    .pedal-tile.on .pedal-foot .led { background: var(--green); box-shadow: 0 0 7px var(--green); }
+
+    /* Block Editor */
+    .editor-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px;
+    }
+    .editor-title { font-size: 16px; font-weight: 900; }
+    .editor-cc { font-size: 11px; color: var(--muted); font-weight: 700; margin-left: 6px; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .pos-btn {
+      padding: 6px 10px; border-radius: 16px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--muted); font-weight: 800; font-size: 11px; cursor: pointer;
+    }
+    .pos-btn.post { border-color: var(--blue); color: #93c5fd; background: #172554; }
+    .power-btn {
+      padding: 6px 14px; border-radius: 20px; border: none; font-weight: 900; font-size: 12px;
+      cursor: pointer; background: #333; color: #aaa;
+    }
+    .power-btn.on { background: var(--green); color: #000; box-shadow: 0 0 10px rgba(34,197,94,0.4); }
+
+    .control-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel-light); padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+    }
+    .control-row label { font-size: 13px; font-weight: 800; color: #d1d5db; }
+    .type-select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 800;
+    }
+    .toggle-pill {
+      padding: 6px 14px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 900; cursor: pointer;
+    }
+    .toggle-pill.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    .params-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    .param-item { background: var(--panel-light); padding: 10px 12px; border-radius: 8px; }
+    .param-top {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 13px; font-weight: 800; margin-bottom: 8px;
+    }
+    .param-cc { font-size: 10px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+    .param-val { color: var(--accent); font-family: inherit; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 8px; cursor: pointer; }
+
+    /* MIDI Toggle Option Bar */
+    .midi-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; margin-bottom: 10px; font-size: 12px; font-weight: 800;
+    }
+
+    /* Collapsible Log */
+    details.log-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 12px;
+    }
+    details.log-box summary {
+      cursor: pointer; font-weight: 800; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .copy-rx-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--muted); font-size: 11px; font-weight: 700;
+      cursor: pointer; margin-top: 8px;
+    }
+    #log {
+      background: #07080b; color: #4ade80; font-family: monospace; font-size: 11px;
+      height: 120px; overflow-y: auto; padding: 8px; border-radius: 8px;
+      border: 1px solid var(--border); margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="brand-wrap">
+      <div class="brand">TONEX <span>PLUG</span></div>
+      <span id="batBadge" class="bat-badge">--%</span>
+    </div>
+    <div class="conn-group">
+      <button id="btnTonex" class="conn-btn" onclick="connectTonex()">
+        <span class="dot"></span> TONEX
+      </button>
+      <button id="btnMidi" class="conn-btn" onclick="connectChocolate()">
+        <span class="dot"></span> MIDI
+      </button>
+      <button id="btnTuner" class="tuner-btn" onclick="toggleTuner()" title="Tuner ON/OFF">TUNER</button>
+      <button id="btnSync" class="sync-btn" onclick="requestSync(true)" title="Re-sync device state">🔄</button>
+    </div>
+  </div>
+
+  <div id="tunerCard" class="card tuner-card">
+    <div class="tuner-head">
+      <div><span class="tuner-title">TUNER</span><span id="tunerRef" class="tuner-ref">A4 = 440Hz</span></div>
+      <button class="tuner-close" onclick="toggleTuner(false)">OFF</button>
+    </div>
+    <div class="tuner-readout">
+      <div id="tunerFlat" class="tuner-arrow">♭</div>
+      <div class="tuner-center">
+        <div id="tunerNote" class="tuner-note">--</div>
+        <div id="tunerCents" class="tuner-cents">No Signal</div>
+      </div>
+      <div id="tunerSharp" class="tuner-arrow">♯</div>
+    </div>
+    <div class="tuner-meter">
+      <div class="tuner-sweet"></div>
+      <div id="tunerNeedle" class="tuner-needle"></div>
+    </div>
+    <div class="tuner-scale"><span>-50c</span><span>0</span><span>+50c</span></div>
+  </div>
+
+  <div class="card">
+    <div class="preset-top">
+      <button class="step-btn bank-step" onclick="changeBank(-1)" title="Previous Bank (3 slots)">&lt;&lt;</button>
+      <button class="step-btn cc-step" onclick="sendPreset(activePreset - 1)" title="Previous Preset (1 slot, CC 86)">
+        <span>&lt;</span><span class="step-cc">(CC 86)</span>
+      </button>
+      <div class="preset-now">
+        <div class="preset-now-main">
+          <span class="bank-led" id="bankLed"></span>
+          <span class="preset-code" id="activePresetCode">1A</span>
+          <span class="preset-pc" id="activePresetPc">(PC 0)</span>
+        </div>
+        <span class="preset-name" id="activePresetName"></span>
+      </div>
+      <button class="step-btn cc-step" onclick="sendPreset(activePreset + 1)" title="Next Preset (1 slot, CC 87)">
+        <span>&gt;</span><span class="step-cc">(CC 87)</span>
+      </button>
+      <button class="step-btn bank-step" onclick="changeBank(1)" title="Next Bank (3 slots)">&gt;&gt;</button>
+    </div>
+
+    <div class="preset-slots" id="presetSlots"></div>
+
+    <div class="preset-footer">
+      <span class="sync-dot" id="syncBadge">Unsynced</span>
+      <div class="preset-actions">
+        <button id="btnReset" class="reset-btn hidden" onclick="resetSavedPreset()" title="Reset saved overrides">↺</button>
+        <button id="btnSave" class="save-btn" onclick="saveCurrentPreset()">SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pedal-grid" id="pedalGrid"></div>
+  <div class="card" id="editorPanel"></div>
+
+  <div class="midi-bar">
+    <span>Effect ON/OFF Mode</span>
+    <button id="btnMidiMode" class="toggle-pill" onclick="toggleMidiMode()">Fixed (0/127)</button>
+  </div>
+
+  <details class="log-box">
+    <summary>Live Log</summary>
+    <button class="copy-rx-btn" onclick="copyRxDump()">Copy RX Dump (for sync issues)</button>
+    <div id="log"></div>
+  </details>
+
+  <script>
+    // =========================================================
+    // 1. BLE UUIDs & Constants
+    // =========================================================
+    const TONEX_SERVICE_UUID = '19438ac1-3f08-4e1a-86b8-8b4e9b6d0db5';
+    const TONEX_WRITE_UUID   = '9a47e9d3-9059-4a42-8b00-cfbacb7da421';
+    const TONEX_NOTIFY_UUID  = '7c600189-2966-4519-ae4b-cec7d308b5b3';
+
+    const BLE_MIDI_SERVICE   = '03b80e5a-ede8-4b33-a751-6ce34ec4c700';
+    const BLE_MIDI_CHAR      = '7772e5db-3868-4112-a1a9-f2669d106bf3';
+
+    const STORAGE_KEY = 'tonex_plug_saves_v2';
+
+    const NOTE_DIVS = [
+      '1/1', '1/2D', '1/2', '1/2T', '1/4D', '1/4', '1/4T',
+      '1/8D', '1/8', '1/8T', '1/16D', '1/16', '1/16T',
+      '1/32D', '1/32', '1/32T', '1/64'
+    ];
+
+    // Official TONEX Plug handshake & status/global request frames
+    const HANDSHAKE_HELLO = new Uint8Array([0x7e,0xb9,0x03,0x00,0x82,0x04,0x00,0x80,0x12,0x01,0xb9,0x02,0x02,0x13,0x1d,0x77,0x7e]);
+    const HANDSHAKE_STATE = new Uint8Array([0x7e,0xb9,0x03,0x00,0x82,0x06,0x00,0x80,0x12,0x03,0xb9,0x02,0x81,0x0b,0x03,0x13,0x89,0xf2,0x7e]);
+
+    let tonexChar = null;
+    let currentBank = 0;
+    let activePreset = 0;
+    let selectedBlock = 'amp';
+    let writeQueue = Promise.resolve();
+
+    let lastSyncOk = false;
+    let syncInProgress = false;
+    let syncProgressText = '';
+    let batteryLevel = null;
+    let bankColors = [
+      '#ffa500', '#00ff00', '#2f00ff', '#0fff2f', '#ff0000',
+      '#0000ff', '#bfbfbf', '#00ffff', '#9fff00', '#ff00ff'
+    ];
+    // 30-slot preset cache: presetCache[slot] = { name, bpm, floats }
+    const presetCache = new Array(30).fill(null);
+
+    // Async response pending resolvers
+    let pendingStatusResolve = null;
+    let pendingGlobalResolve = null;
+    const pendingPresetResolvers = new Map();
+    let pendingFullPresetResolve = null;
+    let pendingSaveAckResolve = null;
+    let ignoreExternalSlotUntil = 0;
+    let saveInProgress = false;
+    let saveProgressText = '';
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    let tunerActive = false;
+    let tunerNote = null;
+    let tunerCents = 0;
+    let tunerRefHz = 440;
+
+    let sessionChanges = {};
+    let isDirty = false;
+    const rawRxHistory = [];
+    const charLogs = [];
+    const lastMidiHighTime = {};
+    const utf8Decoder = new TextDecoder('utf-8');
+
+    let store = loadStore();
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tonex_plug_live_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            presets: parsed.presets || {},
+            midiToggleMode: !!parsed.midiToggleMode
+          };
+        }
+      } catch (e) {}
+      return { presets: {}, midiToggleMode: false };
+    }
+
+    function persistStore() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+
+    function presetCode(idx) {
+      return `${Math.floor(idx / 3) + 1}${['A', 'B', 'C'][idx % 3]}`;
+    }
+
+    function viewToBytes(dataView) {
+      return new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    // =========================================================
+    // 2. TONEX Protocol Engine (CRC-16/X-25 + HDLC)
+    // =========================================================
+    function crc16(bytes) {
+      let crc = 0xFFFF;
+      for (const b of bytes) {
+        crc ^= b;
+        for (let i = 0; i < 8; i++) {
+          crc = (crc & 1) ? ((crc >>> 1) ^ 0x8408) : (crc >>> 1);
+        }
+      }
+      return (crc ^ 0xFFFF) & 0xFFFF;
+    }
+
+    function buildFrame(payload) {
+      const crc = crc16(payload);
+      const framed = [0x7E];
+      const pushEsc = (b) => {
+        if (b === 0x7E) framed.push(0x7D, 0x5E);
+        else if (b === 0x7D) framed.push(0x7D, 0x5D);
+        else framed.push(b);
+      };
+      for (let i = 0; i < payload.length; i++) pushEsc(payload[i]);
+      pushEsc(crc & 0xFF);
+      pushEsc((crc >>> 8) & 0xFF);
+      framed.push(0x7E);
+      return new Uint8Array(framed);
+    }
+
+    const CMD_REQ_GLOBAL = buildFrame([0xB9, 0x03, 0x00, 0x82, 0x06, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x02, 0x81, 0x0E, 0x03, 0x13]);
+    const CMD_REQ_STATUS = buildFrame([0xB9, 0x03, 0x00, 0x82, 0x06, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x02, 0x81, 0x00, 0x03, 0x13]);
+
+    function buildReadPresetFrame(slot) {
+      return buildFrame([0xB9, 0x03, 0x81, 0x04, 0x03, 0x82, 0x06, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x04, 0x13, 0x01, slot & 0xFF, 0x00]);
+    }
+
+    function buildTunerFrame(on) {
+      return buildFrame([0xB9, 0x03, 0x81, 0x11, 0x03, 0x82, 0x03, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x01, on ? 0x01 : 0x00]);
+    }
+
+    function midiNoteToName(midi) {
+      if (midi === null || midi < 0 || midi >= 128) return '--';
+      return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+    }
+
+    async function toggleTuner(forceState = null) {
+      if (!tonexChar) {
+        addLog('TONEX is not connected.');
+        return;
+      }
+      if (saveInProgress) {
+        addLog('Cannot toggle tuner while saving.');
+        return;
+      }
+      const next = (forceState !== null) ? !!forceState : !tunerActive;
+      tunerActive = next;
+      tunerNote = null;
+      tunerCents = 0;
+      renderTunerVisibility();
+      renderTunerMeter();
+      await writeTonex(buildTunerFrame(tunerActive));
+      addLog(`-> Tuner ${tunerActive ? 'ON' : 'OFF'}`);
+    }
+
+    function renderTunerVisibility() {
+      document.getElementById('btnTuner').classList.toggle('active', tunerActive);
+      document.getElementById('tunerCard').classList.toggle('show', tunerActive);
+    }
+
+    function renderTunerMeter() {
+      const noteEl = document.getElementById('tunerNote');
+      const centsEl = document.getElementById('tunerCents');
+      const flatEl = document.getElementById('tunerFlat');
+      const sharpEl = document.getElementById('tunerSharp');
+      const needleEl = document.getElementById('tunerNeedle');
+      document.getElementById('tunerRef').innerText = `A4 = ${tunerRefHz}Hz`;
+
+      if (tunerNote === null) {
+        noteEl.innerText = '--';
+        noteEl.className = 'tuner-note';
+        centsEl.innerText = 'No Signal';
+        centsEl.className = 'tuner-cents';
+        flatEl.className = 'tuner-arrow';
+        sharpEl.className = 'tuner-arrow';
+        needleEl.className = 'tuner-needle';
+        needleEl.style.left = '50%';
+        return;
+      }
+
+      const inTune = Math.abs(tunerCents) <= 3.0;
+      const sign = tunerCents > 0 ? '+' : '';
+      noteEl.innerText = midiNoteToName(tunerNote);
+      noteEl.className = 'tuner-note' + (inTune ? ' in-tune' : '');
+      centsEl.innerText = inTune ? `IN TUNE (${sign}${tunerCents.toFixed(1)}c)` : `${sign}${tunerCents.toFixed(1)}c`;
+      centsEl.className = 'tuner-cents' + (inTune ? ' in-tune' : '');
+      flatEl.className = 'tuner-arrow' + (!inTune && tunerCents < -3.0 ? ' flat-on' : '');
+      sharpEl.className = 'tuner-arrow' + (!inTune && tunerCents > 3.0 ? ' sharp-on' : '');
+      needleEl.className = 'tuner-needle ' + (inTune ? 'in-tune' : 'active');
+      needleEl.style.left = `${(50 + Math.max(-50, Math.min(50, tunerCents))).toFixed(1)}%`;
+    }
+
+    // Full preset dump read request (flag 0x01 -> RX 81 08 03, 30,365B response incl. tone model)
+    function buildReadFullPresetFrame(slot) {
+      return buildFrame([0xB9, 0x03, 0x81, 0x04, 0x03, 0x82, 0x06, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x04, 0x13, 0x01, slot & 0xFF, 0x01]);
+    }
+
+    // Build hardware save frame (11B header + 30,356B body = 30,367B payload)
+    function buildSaveFullPresetFrame(body) {
+      const lenLo = body.length & 0xFF;
+      const lenHi = (body.length >>> 8) & 0xFF;
+      const header = [0xB9, 0x03, 0x81, 0x08, 0x03, 0x82, lenLo, lenHi, 0x80, 0x12, 0x03];
+      const payload = new Uint8Array(header.length + body.length);
+      payload.set(header, 0);
+      payload.set(body, header.length);
+      return buildFrame(payload);
+    }
+
+    function floatToLE(val) {
+      const buf = new ArrayBuffer(4);
+      new DataView(buf).setFloat32(0, val, true);
+      return Array.from(new Uint8Array(buf));
+    }
+
+    function leToFloat(arr, offset) {
+      const buf = new ArrayBuffer(4);
+      const u8 = new Uint8Array(buf);
+      for (let i = 0; i < 4; i++) u8[i] = arr[offset + i];
+      return new DataView(buf).getFloat32(0, true);
+    }
+
+    function writeTonex(bytes) {
+      if (!tonexChar) return Promise.resolve();
+      writeQueue = writeQueue.then(async () => {
+        try {
+          await tonexChar.writeValueWithoutResponse(bytes);
+        } catch (e) {
+          addLog(`TX Error: ${e.message}`);
+        }
+      });
+      return writeQueue;
+    }
+
+    // Chunked BLE transmission for large frames (244B -> 180B -> 20B auto-fallback, serialized via writeQueue)
+    function writeTonexChunked(framedBytes, onProgress = null) {
+      if (!tonexChar) return Promise.reject(new Error('TONEX is not connected.'));
+      let resolveRun, rejectRun;
+      const runPromise = new Promise((res, rej) => {
+        resolveRun = res;
+        rejectRun = rej;
+      });
+      writeQueue = writeQueue.then(async () => {
+        try {
+          const total = framedBytes.length;
+          let chunkSize = 244;
+          let offset = 0;
+          while (offset < total) {
+            if (!tonexChar) throw new Error('TONEX disconnected during transfer.');
+            const end = Math.min(offset + chunkSize, total);
+            const slice = framedBytes.subarray(offset, end);
+            try {
+              await tonexChar.writeValueWithoutResponse(slice);
+              offset = end;
+              if (onProgress) onProgress(offset, total);
+              if (offset < total) await sleep(12);
+            } catch (e) {
+              if (offset === 0 && chunkSize > 180) {
+                chunkSize = 180;
+                addLog('BLE MTU fallback: retrying with 180B chunks');
+              } else if (offset === 0 && chunkSize > 20) {
+                chunkSize = 20;
+                addLog('BLE MTU fallback: retrying with 20B chunks');
+              } else {
+                throw e;
+              }
+            }
+          }
+          resolveRun();
+        } catch (e) {
+          rejectRun(e);
+        }
+      });
+      return runPromise;
+    }
+
+    // Read full preset for a single slot (81 04 03 [0x01] -> wait for 81 08 03)
+    function fetchFullPresetSlot(slot, timeoutMs = 5000) {
+      if (!tonexChar) return Promise.resolve(null);
+      return new Promise(async (resolve) => {
+        const timer = setTimeout(() => {
+          pendingFullPresetResolve = null;
+          resolve(null);
+        }, timeoutMs);
+
+        pendingFullPresetResolve = (data) => {
+          if (!data || data.slot !== slot) return;
+          clearTimeout(timer);
+          pendingFullPresetResolve = null;
+          resolve(data);
+        };
+
+        await writeTonex(buildReadFullPresetFrame(slot));
+      });
+    }
+
+    // Wait for hardware save ACK (RX b9 03 06 06 13 b9 02 81 08 03 00)
+    function waitSaveAck(timeoutMs = 4500) {
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          pendingSaveAckResolve = null;
+          resolve(false);
+        }, timeoutMs);
+
+        pendingSaveAckResolve = (ok) => {
+          clearTimeout(timer);
+          pendingSaveAckResolve = null;
+          resolve(ok);
+        };
+      });
+    }
+
+    // Patch only current UI (BLOCKS) parameters into ba 03 ba 6d table of 30,356B body (preserving tone model weights)
+    function patchFullPresetBody(rawBody, slot) {
+      const body = new Uint8Array(rawBody);
+      body[2] = 0x01;
+      body[3] = slot & 0xFF;
+
+      let arrIdx = -1;
+      for (let i = 40; i < Math.min(120, body.length - 4); i++) {
+        if (body[i] === 0xBA && body[i + 1] === 0x03 && body[i + 2] === 0xBA && body[i + 3] === 0x6D) {
+          arrIdx = i;
+          break;
+        }
+      }
+      if (arrIdx < 0) throw new Error('Preset parameter signature (ba 03 ba 6d) not found.');
+
+      const writeParamFloat = (paramId, val) => {
+        if (paramId < 0 || paramId >= 0x6D) return;
+        const off = arrIdx + 4 + paramId * 5;
+        if (off + 4 >= body.length || body[off] !== 0x88) return;
+        const fBytes = floatToLE(val);
+        body[off + 1] = fBytes[0];
+        body[off + 2] = fBytes[1];
+        body[off + 3] = fBytes[2];
+        body[off + 4] = fBytes[3];
+      };
+
+      BLOCKS.forEach(b => {
+        if (b.postId !== null) writeParamFloat(b.postId, b.post ? 1.0 : 0.0);
+        if (b.powerId !== null) writeParamFloat(b.powerId, b.on ? 1.0 : 0.0);
+        if (b.typeParamId !== undefined) writeParamFloat(b.typeParamId, b.typeVal);
+      });
+      forEachAllParams((b, p) => {
+        writeParamFloat(p.id, Number(p.val));
+      });
+
+      return body;
+    }
+
+    // Read preset metadata for a single slot (81 04 03 -> wait for 81 09 03)
+    function fetchPresetSlot(slot, timeoutMs = 600) {
+      if (!tonexChar) return Promise.resolve(null);
+      return new Promise(async (resolve) => {
+        const timer = setTimeout(() => {
+          pendingPresetResolvers.delete(slot);
+          resolve(null);
+        }, timeoutMs);
+
+        pendingPresetResolvers.set(slot, (data) => {
+          clearTimeout(timer);
+          pendingPresetResolvers.delete(slot);
+          resolve(data);
+        });
+
+        await writeTonex(buildReadPresetFrame(slot));
+      });
+    }
+
+    function fetchStatus(timeoutMs = 450) {
+      if (!tonexChar) return Promise.resolve(null);
+      return new Promise(async (resolve) => {
+        const timer = setTimeout(() => {
+          pendingStatusResolve = null;
+          resolve(null);
+        }, timeoutMs);
+
+        pendingStatusResolve = (st) => {
+          clearTimeout(timer);
+          pendingStatusResolve = null;
+          resolve(st);
+        };
+
+        await writeTonex(CMD_REQ_STATUS);
+      });
+    }
+
+    function fetchGlobal(timeoutMs = 450) {
+      if (!tonexChar) return Promise.resolve(null);
+      return new Promise(async (resolve) => {
+        const timer = setTimeout(() => {
+          pendingGlobalResolve = null;
+          resolve(null);
+        }, timeoutMs);
+
+        pendingGlobalResolve = (colors) => {
+          clearTimeout(timer);
+          pendingGlobalResolve = null;
+          resolve(colors);
+        };
+
+        await writeTonex(CMD_REQ_GLOBAL);
+      });
+    }
+
+    // Official app 5-step sync sequence
+    async function requestSync(manual = false) {
+      if (!tonexChar) {
+        if (manual) addLog('TONEX is not connected.');
+        return;
+      }
+      if (syncInProgress || saveInProgress) return;
+      syncInProgress = true;
+      syncProgressText = 'Syncing...';
+      document.getElementById('btnSync').classList.add('syncing');
+      renderPresetHeader();
+
+      try {
+        if (manual) addLog('-> Starting full sync');
+
+        // 1) Read global (bank LED colors) & device status (active slot + battery)
+        await fetchGlobal(400);
+        const st = await fetchStatus(450);
+        if (st && st.slot >= 0 && st.slot < 30) {
+          activePreset = st.slot;
+          currentBank = Math.floor(activePreset / 3);
+        }
+
+        // 2) Immediately read active slot (prioritize pedalboard sync)
+        const activeData = await fetchPresetSlot(activePreset, 800);
+        if (activeData) {
+          applyFloatArrayToBlocks(activeData.floats);
+          lastSyncOk = true;
+          await applySavedOverrides(activePreset, true);
+          renderAll();
+          addLog(`<- Active slot synced: ${presetCode(activePreset)} ${activeData.name}`);
+        }
+
+        // 3) Sequentially cache remaining 29 slots (name + 109 parameters)
+        let syncedCount = activeData ? 1 : 0;
+        for (let s = 0; s < 30; s++) {
+          if (!tonexChar) break;
+          if (s === activePreset && activeData) continue;
+          const d = await fetchPresetSlot(s, 600);
+          if (d) syncedCount++;
+          syncProgressText = `Sync ${syncedCount}/30`;
+          renderPresetHeader();
+          if (Math.floor(s / 3) === currentBank) renderPresetSlots();
+          await sleep(15);
+        }
+
+        if (syncedCount > 0) {
+          lastSyncOk = true;
+          addLog(`<- Sync complete (${syncedCount}/30 slots)`);
+        } else {
+          addLog('No sync response (click 🔄 to retry)');
+        }
+      } finally {
+        syncInProgress = false;
+        syncProgressText = '';
+        document.getElementById('btnSync').classList.remove('syncing');
+        renderAll();
+      }
+    }
+
+    let presetSwitchSeq = 0;
+    async function sendPreset(presetIdx) {
+      if (saveInProgress) {
+        addLog('Cannot switch presets while saving.');
+        return;
+      }
+      activePreset = ((presetIdx % 30) + 30) % 30;
+      currentBank = Math.floor(activePreset / 3);
+      sessionChanges = {};
+      isDirty = false;
+      ignoreExternalSlotUntil = Date.now() + 700;
+
+      const mySeq = ++presetSwitchSeq;
+      const cached = presetCache[activePreset];
+      if (cached && cached.floats) {
+        applyFloatArrayToBlocks(cached.floats);
+        lastSyncOk = true;
+      } else {
+        lastSyncOk = false;
+      }
+      renderAll();
+
+      const payload = [0xB9, 0x03, 0x81, 0x07, 0x03, 0x82, 0x03, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x01, activePreset];
+      await writeTonex(buildFrame(payload));
+      const pName = cached ? ` (${cached.name})` : '';
+      addLog(`-> Preset: ${presetCode(activePreset)}${pName}`);
+
+      // If not cached, fetch directly from device via 81 04 03
+      if (tonexChar && (!cached || !cached.floats)) {
+        await sleep(80);
+        if (presetSwitchSeq !== mySeq) return;
+        const fresh = await fetchPresetSlot(activePreset, 700);
+        if (presetSwitchSeq !== mySeq) return;
+        if (fresh) {
+          applyFloatArrayToBlocks(fresh.floats);
+          lastSyncOk = true;
+          renderAll();
+        }
+      }
+
+      // Apply local SAVE overrides
+      await sleep(70);
+      if (presetSwitchSeq === mySeq) {
+        await applySavedOverrides(activePreset, true);
+      }
+    }
+
+    async function sendParam(paramId, floatVal, label = '') {
+      const fBytes = floatToLE(floatVal);
+      const payload = [0xB9, 0x03, 0x81, 0x0D, 0x03, 0x82, 0x0A, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x04, 0x02, 0x00, paramId, 0x88, ...fBytes];
+      await writeTonex(buildFrame(payload));
+      if (label) addLog(`-> ${label} = ${Number(floatVal.toFixed(2))}`);
+    }
+
+    // =========================================================
+    // 3. Parameters & Official TONEX MIDI CC Map (0x00 ~ 0x6C)
+    // =========================================================
+    const makeReverbParams = (baseId, baseCC) => [
+      { id: baseId,     name: 'Time',           min: 0,   max: 10,  step: 0.1, val: 4.0, cc: baseCC },
+      { id: baseId + 1, name: 'Pre-Delay (ms)', min: 0,   max: 500, step: 5,   val: 20,  cc: baseCC + 1 },
+      { id: baseId + 2, name: 'Color',          min: -10, max: 10,  step: 0.5, val: 0,   cc: baseCC + 2 },
+      { id: baseId + 3, name: 'Mix (%)',        min: 0,   max: 100, step: 1,   val: 25,  cc: baseCC + 3 }
+    ];
+
+    const makeDelayParams = (baseId, baseCC) => [
+      { id: baseId,     name: 'BPM Sync',      type: 'toggle', val: 0, cc: baseCC },
+      { id: baseId + 1, name: 'Note Division', type: 'select', options: NOTE_DIVS, val: 5 },
+      { id: baseId + 2, name: 'Time (ms)',     min: 10, max: 1000, step: 5, val: 380, cc: baseCC + 1 },
+      { id: baseId + 3, name: 'Feedback (%)',  min: 0,  max: 100,  step: 1, val: 35,  cc: baseCC + 2 },
+      { id: baseId + 4, name: 'Mode',          type: 'select', options: ['Normal', 'Ping-Pong'], val: 0, cc: baseCC + 3 },
+      { id: baseId + 5, name: 'Mix (%)',       min: 0,  max: 100,  step: 1, val: 25,  cc: baseCC + 4 }
+    ];
+
+    const BLOCKS = [
+      {
+        id: 'gate', name: 'GATE', title: 'Noise Gate',
+        postId: 0x00, post: false, postCC: null,
+        powerId: 0x01, on: false, powerCC: 14,
+        params: [
+          { id: 0x02, name: 'Threshold (dB)', min: -100, max: 0,   step: 1, val: -64, cc: 15 },
+          { id: 0x03, name: 'Release (ms)',   min: 5,    max: 500, step: 5, val: 50,  cc: 16 },
+          { id: 0x04, name: 'Depth (dB)',     min: -100, max: -20, step: 1, val: -60, cc: 17 }
+        ]
+      },
+      {
+        id: 'comp', name: 'COMP', title: 'Compressor',
+        postId: 0x05, post: false, postCC: 22,
+        powerId: 0x06, on: false, powerCC: 18,
+        params: [
+          { id: 0x07, name: 'Threshold (dB)',   min: -40, max: 0,  step: 0.5, val: -14, cc: 19 },
+          { id: 0x08, name: 'Makeup Gain (dB)', min: -30, max: 10, step: 0.5, val: 0,   cc: 20 },
+          { id: 0x09, name: 'Attack (ms)',      min: 1,   max: 51, step: 1,   val: 14,  cc: 21 }
+        ]
+      },
+      {
+        id: 'amp', name: 'AMP / DRIVE', title: 'Amp / Drive', span2: true,
+        postId: null, post: false,
+        powerId: 0x12, on: true, powerCC: 12,
+        params: [
+          { id: 0x14, name: 'Gain',    min: 0, max: 10,  step: 0.1, val: 5.0, cc: 102 },
+          { id: 0x15, name: 'Volume',  min: 0, max: 10,  step: 0.1, val: 5.0, cc: 103 },
+          { id: 0x16, name: 'Mix (%)', min: 0, max: 100, step: 1,   val: 100, cc: 104 }
+        ]
+      },
+      {
+        id: 'eq', name: 'EQ', title: 'Tone EQ',
+        postId: 0x0A, post: true, postCC: 30,
+        powerId: null, on: true, powerCC: null,
+        params: [
+          { id: 0x0B, name: 'Bass',             min: 0,    max: 10,   step: 0.1, val: 5.0,  cc: 23 },
+          { id: 0x0C, name: 'Bass Freq (Hz)',   min: 75,   max: 600,  step: 5,   val: 300,  cc: 24 },
+          { id: 0x0D, name: 'Mid',              min: 0,    max: 10,   step: 0.1, val: 5.0,  cc: 25 },
+          { id: 0x0E, name: 'Mid Q',            min: 0.2,  max: 3.0,  step: 0.1, val: 0.7,  cc: 26 },
+          { id: 0x0F, name: 'Mid Freq (Hz)',    min: 150,  max: 5000, step: 10,  val: 750,  cc: 27 },
+          { id: 0x10, name: 'Treble',           min: 0,    max: 10,   step: 0.1, val: 5.0,  cc: 28 },
+          { id: 0x11, name: 'Treble Freq (Hz)', min: 1000, max: 4000, step: 10,  val: 1900, cc: 29 },
+          { id: 0x21, name: 'Presence',         min: 0,    max: 10,   step: 0.1, val: 5.0,  cc: 106 },
+          { id: 0x22, name: 'Depth',            min: 0,    max: 10,   step: 0.1, val: 5.0,  cc: 107 }
+        ]
+      },
+      {
+        id: 'mod', name: 'MOD', title: 'Modulation',
+        postId: 0x3F, post: true, postCC: 57,
+        powerId: 0x40, on: false, powerCC: 32,
+        typeParamId: 0x41, typeVal: 0, typeCC: 33,
+        models: [
+          {
+            name: 'Chorus',
+            params: [
+              { id: 0x42, name: 'BPM Sync',      type: 'toggle', val: 0, cc: 34 },
+              { id: 0x43, name: 'Note Division', type: 'select', options: NOTE_DIVS, val: 5 },
+              { id: 0x44, name: 'Rate (Hz)',     min: 0.1, max: 10,  step: 0.1, val: 1.5, cc: 35 },
+              { id: 0x45, name: 'Depth (%)',     min: 0,   max: 100, step: 1,   val: 50,  cc: 36 },
+              { id: 0x46, name: 'Level',         min: 0,   max: 10,  step: 0.1, val: 5.0, cc: 37 }
+            ]
+          },
+          {
+            name: 'Tremolo',
+            params: [
+              { id: 0x47, name: 'BPM Sync',      type: 'toggle', val: 0, cc: 38 },
+              { id: 0x48, name: 'Note Division', type: 'select', options: NOTE_DIVS, val: 5 },
+              { id: 0x49, name: 'Rate (Hz)',     min: 0.1, max: 10,  step: 0.1, val: 4.0, cc: 39 },
+              { id: 0x4A, name: 'Shape',         min: 0,   max: 10,  step: 0.1, val: 5.0, cc: 40 },
+              { id: 0x4B, name: 'Spread (%)',    min: 0,   max: 100, step: 1,   val: 50,  cc: 41 },
+              { id: 0x4C, name: 'Level',         min: 0,   max: 10,  step: 0.1, val: 5.0, cc: 42 }
+            ]
+          },
+          {
+            name: 'Phaser',
+            params: [
+              { id: 0x4D, name: 'BPM Sync',      type: 'toggle', val: 0, cc: 43 },
+              { id: 0x4E, name: 'Note Division', type: 'select', options: NOTE_DIVS, val: 5 },
+              { id: 0x4F, name: 'Rate (Hz)',     min: 0.1, max: 10,  step: 0.1, val: 1.2, cc: 44 },
+              { id: 0x50, name: 'Depth (%)',     min: 0,   max: 100, step: 1,   val: 50,  cc: 45 },
+              { id: 0x51, name: 'Level',         min: 0,   max: 10,  step: 0.1, val: 5.0, cc: 46 }
+            ]
+          },
+          {
+            name: 'Flanger',
+            params: [
+              { id: 0x52, name: 'BPM Sync',      type: 'toggle', val: 0, cc: 47 },
+              { id: 0x53, name: 'Note Division', type: 'select', options: NOTE_DIVS, val: 5 },
+              { id: 0x54, name: 'Rate (Hz)',     min: 0.1, max: 10,  step: 0.1, val: 1.0, cc: 48 },
+              { id: 0x55, name: 'Depth (%)',     min: 0,   max: 100, step: 1,   val: 50,  cc: 49 },
+              { id: 0x56, name: 'Feedback (%)',  min: 0,   max: 100, step: 1,   val: 40,  cc: 50 },
+              { id: 0x57, name: 'Level',         min: 0,   max: 10,  step: 0.1, val: 5.0, cc: 51 }
+            ]
+          },
+          {
+            name: 'Rotary',
+            params: [
+              { id: 0x58, name: 'BPM Sync',      type: 'toggle', val: 0, cc: 52 },
+              { id: 0x59, name: 'Note Division', type: 'select', options: NOTE_DIVS, val: 5 },
+              { id: 0x5A, name: 'Speed',         min: 0,   max: 400, step: 5,   val: 120, cc: 53 },
+              { id: 0x5B, name: 'Radius',        min: 0,   max: 300, step: 5,   val: 150, cc: 54 },
+              { id: 0x5C, name: 'Spread (%)',    min: 0,   max: 100, step: 1,   val: 50,  cc: 55 },
+              { id: 0x5D, name: 'Level',         min: 0,   max: 10,  step: 0.1, val: 5.0, cc: 56 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'delay', name: 'DELAY', title: 'Delay',
+        postId: 0x5E, post: true, postCC: 98,
+        powerId: 0x5F, on: false, powerCC: 2,
+        typeParamId: 0x60, typeVal: 0, typeCC: 3,
+        models: [
+          { name: 'Digital', params: makeDelayParams(0x61, 4) },
+          { name: 'Tape',    params: makeDelayParams(0x67, 91) }
+        ]
+      },
+      {
+        id: 'reverb', name: 'REVERB', title: 'Reverb',
+        postId: 0x24, post: true, postCC: 84,
+        powerId: 0x25, on: true, powerCC: 75,
+        typeParamId: 0x26, typeVal: 0, typeCC: 85,
+        models: [
+          { name: 'Spring 1', params: makeReverbParams(0x27, 59) },
+          { name: 'Spring 2', params: makeReverbParams(0x2B, 63) },
+          { name: 'Spring 3', params: makeReverbParams(0x2F, 67) },
+          { name: 'Room',     params: makeReverbParams(0x33, 71) },
+          { name: 'Plate',    params: makeReverbParams(0x37, 76) },
+          { name: 'Spring 4', params: makeReverbParams(0x3B, 80) }
+        ]
+      }
+    ];
+
+    function getBlock(id) { return BLOCKS.find(b => b.id === id); }
+    function getActiveParams(b) { return b.models ? b.models[b.typeVal].params : b.params; }
+
+    function forEachAllParams(cb) {
+      for (const b of BLOCKS) {
+        if (b.models) {
+          b.models.forEach((m, mIdx) => m.params.forEach((p, pIdx) => cb(b, p, mIdx, pIdx)));
+        } else {
+          b.params.forEach((p, pIdx) => cb(b, p, -1, pIdx));
+        }
+      }
+    }
+
+    // =========================================================
+    // 4. TONEX Notify RX & Official Protocol Parser
+    // =========================================================
+    let rxBuffer = [];
+    let inFrame = false;
+
+    function handleTonexNotify(event) {
+      const chunk = viewToBytes(event.target.value);
+      let outside = 0;
+      for (const b of chunk) {
+        if (b === 0x7E) {
+          if (inFrame && rxBuffer.length > 4) {
+            processDecodedFrame(unescapeHDLC(rxBuffer));
+          }
+          rxBuffer = [];
+          inFrame = true;
+        } else if (inFrame) {
+          rxBuffer.push(b);
+          if (rxBuffer.length > 65536) { rxBuffer = []; inFrame = false; }
+        } else {
+          outside++;
+        }
+      }
+      if (outside > 0) {
+        const hex = Array.from(chunk.slice(0, 32)).map(x => x.toString(16).padStart(2, '0')).join(' ');
+        addLog(`<- RAW(no 7E) ${chunk.length}B: ${hex}`);
+      }
+    }
+
+    function unescapeHDLC(raw) {
+      const out = [];
+      for (let i = 0; i < raw.length; i++) {
+        if (raw[i] === 0x7D && i + 1 < raw.length) out.push(raw[++i] ^ 0x20);
+        else out.push(raw[i]);
+      }
+      return out;
+    }
+
+    // 81 09 03 preset response parser (slot, name, BPM, 109 float32 values)
+    function parsePresetDump(payload) {
+      if (payload.length < 600 || payload[2] !== 0x81 || payload[3] !== 0x09 || payload[4] !== 0x03) {
+        return null;
+      }
+      const slot = payload[12];
+      if (slot < 0 || slot >= 30) return null;
+
+      // Preset name (33-byte UTF-8 after bc 21)
+      let name = '';
+      if (payload[17] === 0xBC && payload[18] === 0x21) {
+        let end = 19;
+        while (end < 52 && payload[end] !== 0x00) end++;
+        name = utf8Decoder.decode(new Uint8Array(payload.slice(19, end))).trim();
+      }
+
+      // Find ba 03 ba 6d signature (0x6D = 109 float32 values)
+      let arrIdx = -1;
+      for (let i = 52; i < Math.min(110, payload.length - 4); i++) {
+        if (payload[i] === 0xBA && payload[i + 1] === 0x03 && payload[i + 2] === 0xBA && payload[i + 3] === 0x6D) {
+          arrIdx = i;
+          break;
+        }
+      }
+
+      let floats = null;
+      let bpm = 120;
+      if (arrIdx >= 0) {
+        if (arrIdx >= 4) {
+          const bVal = leToFloat(payload, arrIdx - 4);
+          if (Number.isFinite(bVal) && bVal >= 20 && bVal <= 300) bpm = bVal;
+        }
+        const parsed = [];
+        let off = arrIdx + 4;
+        for (let k = 0; k < 0x6D && off + 4 < payload.length; k++) {
+          if (payload[off] !== 0x88) break;
+          parsed.push(leToFloat(payload, off + 1));
+          off += 5;
+        }
+        if (parsed.length >= 0x61) floats = parsed;
+      }
+
+      if (!floats) floats = scanTaggedFloatTable(payload);
+      if (!floats) return null;
+
+      return { slot, name, bpm, floats };
+    }
+
+    // 81 0e 03 global response parser (10 bank LED RGB colors)
+    function parseGlobalColors(payload) {
+      if (payload.length < 50 || payload[2] !== 0x81 || payload[3] !== 0x0E || payload[4] !== 0x03) {
+        return null;
+      }
+      let idx = -1;
+      for (let i = 10; i < Math.min(40, payload.length - 2); i++) {
+        if (payload[i] === 0xBA && payload[i + 1] === 0x0A) {
+          idx = i + 2;
+          break;
+        }
+      }
+      if (idx < 0) return null;
+
+      const colors = [];
+      let pos = idx;
+      for (let b = 0; b < 10; b++) {
+        if (pos + 2 >= payload.length || payload[pos] !== 0xB9 || payload[pos + 1] !== 0x03) break;
+        pos += 2;
+        const rgb = [];
+        for (let c = 0; c < 3 && pos < payload.length; c++) {
+          if (payload[pos] === 0x80 && pos + 1 < payload.length) {
+            rgb.push(payload[pos + 1]);
+            pos += 2;
+          } else {
+            rgb.push(payload[pos]);
+            pos += 1;
+          }
+        }
+        if (rgb.length === 3) {
+          const hex = '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+          colors.push(hex);
+        }
+      }
+      return colors.length === 10 ? colors : null;
+    }
+
+    function scanTaggedFloatTable(payload) {
+      let bestRun = [];
+      for (let i = 0; i < payload.length - 5; i++) {
+        if (payload[i] !== 0x88) continue;
+        const run = [];
+        let pos = i;
+        while (pos + 4 < payload.length && payload[pos] === 0x88) {
+          const v = leToFloat(payload, pos + 1);
+          if (!Number.isFinite(v) || Math.abs(v) > 100000) break;
+          run.push(v);
+          pos += 5;
+        }
+        if (run.length > bestRun.length) {
+          bestRun = run;
+          i = pos - 1;
+        }
+      }
+      if (bestRun.length < 0x61) return null;
+      const isB = v => v === 0 || v === 1;
+      for (let shift = 0; shift <= Math.min(8, bestRun.length - 0x61); shift++) {
+        if (isB(bestRun[shift + 0x01]) && isB(bestRun[shift + 0x06]) && isB(bestRun[shift + 0x12]) &&
+            isB(bestRun[shift + 0x25]) && isB(bestRun[shift + 0x40]) && isB(bestRun[shift + 0x5F])) {
+          return bestRun.slice(shift);
+        }
+      }
+      return null;
+    }
+
+    function applyFloatArrayToBlocks(floats) {
+      BLOCKS.forEach(b => {
+        if (b.postId !== null && floats[b.postId] !== undefined) b.post = floats[b.postId] >= 0.5;
+        if (b.powerId !== null && floats[b.powerId] !== undefined) b.on = floats[b.powerId] >= 0.5;
+        if (b.typeParamId !== undefined && floats[b.typeParamId] !== undefined) {
+          b.typeVal = Math.max(0, Math.min(b.models.length - 1, Math.round(floats[b.typeParamId])));
+        }
+      });
+      forEachAllParams((b, p) => {
+        if (floats[p.id] !== undefined && Number.isFinite(floats[p.id])) {
+          p.val = (p.type === 'toggle' || p.type === 'select')
+            ? Math.round(floats[p.id])
+            : Number(floats[p.id].toFixed(1));
+        }
+      });
+    }
+
+    function processDecodedFrame(frame) {
+      if (frame.length < 6) return;
+      const payload = frame.slice(0, frame.length - 2);
+      const recvCrc = frame[frame.length - 2] | (frame[frame.length - 1] << 8);
+      const crcOk = (crc16(payload) === recvCrc);
+
+      // 81 12 03: Real-time tuner stream (~30/sec, excluded from RX history)
+      if (crcOk && payload.length >= 20 && payload[2] === 0x81 && payload[3] === 0x12 && payload[4] === 0x03 &&
+          payload[7] === 0xB9 && payload[8] === 0x03 && payload[9] === 0x88 && payload[14] === 0x88) {
+        const refHz = leToFloat(payload, 10);
+        const cents = leToFloat(payload, 15);
+        const note = (payload[19] === 0x80 && payload.length > 20) ? payload[20] : payload[19];
+        if (Number.isFinite(refHz) && refHz > 300 && refHz < 550) tunerRefHz = Math.round(refHz);
+        if (note >= 0 && note < 128 && Number.isFinite(cents)) {
+          tunerNote = note;
+          tunerCents = Math.max(-50, Math.min(50, cents));
+        } else {
+          tunerNote = null;
+          tunerCents = 0;
+        }
+        if (!tunerActive) {
+          tunerActive = true;
+          renderTunerVisibility();
+        }
+        renderTunerMeter();
+        return;
+      }
+
+      rawRxHistory.push({
+        time: new Date().toLocaleTimeString(),
+        len: payload.length,
+        crcOk,
+        fullHex: Array.from(payload.slice(0, 128)).map(x => x.toString(16).padStart(2, '0')).join('')
+      });
+      if (rawRxHistory.length > 15) rawRxHistory.shift();
+
+      if (!crcOk) {
+        addLog(`<- CRC Error (${payload.length}B)`);
+        return;
+      }
+
+      // 0-A) 81 08 03: Full preset dump received (9B header + 30,356B body, incl. tone model)
+      if (payload.length >= 1000 && payload[2] === 0x81 && payload[3] === 0x08 && payload[4] === 0x03 &&
+          payload[5] === 0x81 && payload[8] === 0x13) {
+        const expectedBodyLen = payload[6] | (payload[7] << 8);
+        const body = new Uint8Array(payload.slice(9));
+        if (body.length === expectedBodyLen && body.length >= 600) {
+          const slot = body[3];
+          addLog(`<- Full preset received: ${presetCode(slot)} (${payload.length}B)`);
+          if (pendingFullPresetResolve) pendingFullPresetResolve({ slot, body });
+          return;
+        }
+      }
+
+      // 0-B) 06 06: Hardware save ACK (b9 03 06 06 13 b9 02 81 08 03 00)
+      if (payload.length >= 11 && payload[2] === 0x06 && payload[3] === 0x06 &&
+          payload[7] === 0x81 && payload[8] === 0x08 && payload[9] === 0x03) {
+        const ok = payload[10] === 0x00;
+        addLog(ok ? '<- Device SAVE ACK received (Success)' : `<- Device SAVE Error (code=${payload[10]})`);
+        if (pendingSaveAckResolve) pendingSaveAckResolve(ok);
+        return;
+      }
+
+      // 1) 81 09 03: Preset metadata dump (name + 109 parameters)
+      const presetData = parsePresetDump(payload);
+      if (presetData) {
+        presetCache[presetData.slot] = {
+          name: presetData.name,
+          bpm: presetData.bpm,
+          floats: presetData.floats
+        };
+
+        const resolver = pendingPresetResolvers.get(presetData.slot);
+        if (resolver) {
+          resolver(presetData);
+        } else if (presetData.slot === activePreset) {
+          applyFloatArrayToBlocks(presetData.floats);
+          lastSyncOk = true;
+          renderAll();
+        }
+        return;
+      }
+
+      // 2) 81 00 03: Device status (active slot + tuner state + battery %)
+      if (payload.length >= 17 && payload[2] === 0x81 && payload[3] === 0x00 && payload[4] === 0x03) {
+        const devSlot = payload[12];
+        const devTuner = payload[14] === 0x01;
+        const devBat = payload[16];
+        if (devTuner !== tunerActive) {
+          tunerActive = devTuner;
+          if (!tunerActive) { tunerNote = null; tunerCents = 0; }
+          renderTunerVisibility();
+          renderTunerMeter();
+        }
+        if (devBat >= 0 && devBat <= 100) {
+          batteryLevel = devBat;
+          renderBattery();
+        }
+        if (pendingStatusResolve) {
+          pendingStatusResolve({ slot: devSlot, battery: devBat });
+          return;
+        }
+        // Auto-follow UI when preset is changed on hardware unit
+        if (!syncInProgress && !saveInProgress && Date.now() > ignoreExternalSlotUntil && devSlot >= 0 && devSlot < 30 && devSlot !== activePreset) {
+          activePreset = devSlot;
+          currentBank = Math.floor(activePreset / 3);
+          sessionChanges = {};
+          isDirty = false;
+          const cached = presetCache[activePreset];
+          if (cached && cached.floats) {
+            applyFloatArrayToBlocks(cached.floats);
+            lastSyncOk = true;
+            renderAll();
+          } else {
+            renderAll();
+            fetchPresetSlot(activePreset, 700).then(d => {
+              if (d && activePreset === d.slot) {
+                applyFloatArrayToBlocks(d.floats);
+                lastSyncOk = true;
+                renderAll();
+              }
+            });
+          }
+          addLog(`<- Hardware preset change detected: ${presetCode(activePreset)}`);
+        }
+        return;
+      }
+
+      // 3) 81 0e 03: Global settings (10 bank LED colors)
+      const colors = parseGlobalColors(payload);
+      if (colors) {
+        bankColors = colors;
+        renderPresetHeader();
+        if (pendingGlobalResolve) pendingGlobalResolve(colors);
+        addLog('<- Bank LED colors synced');
+        return;
+      }
+
+      // 4) 81 0d 03: Single parameter echo/change
+      if (payload[2] === 0x81 && payload[3] === 0x0D && payload[4] === 0x03) {
+        let updated = false;
+        for (let i = 0; i < payload.length - 7; i++) {
+          if (payload[i] === 0x02 && payload[i + 1] === 0x00 && payload[i + 3] === 0x88) {
+            const pId = payload[i + 2];
+            const val = leToFloat(payload, i + 4);
+            if (Number.isFinite(val) && applyRemoteParam(pId, val)) {
+              if (presetCache[activePreset] && presetCache[activePreset].floats) {
+                presetCache[activePreset].floats[pId] = val;
+              }
+              updated = true;
+            }
+          }
+        }
+        if (updated) renderAll();
+        return;
+      }
+
+      // 5) 81 0b 03 (Tone model table) or 02 (Device info)
+      if (payload[2] === 0x81 && payload[3] === 0x0B && payload[4] === 0x03) {
+        addLog(`<- Tone model table received (${payload.length}B)`);
+        return;
+      }
+      if (payload[2] === 0x02 && payload.length >= 40) {
+        addLog(`<- Device handshake response (${payload.length}B)`);
+        return;
+      }
+
+      if (payload.length >= 8) {
+        const head = Array.from(payload.slice(0, 20)).map(x => x.toString(16).padStart(2, '0')).join(' ');
+        addLog(`<- RX ${payload.length}B ${head}`);
+      }
+    }
+
+    function applyRemoteParam(paramId, val) {
+      let matched = false;
+      for (const b of BLOCKS) {
+        if (b.postId === paramId) { b.post = val >= 0.5; matched = true; }
+        if (b.powerId === paramId) { b.on = val >= 0.5; matched = true; }
+        if (b.typeParamId === paramId) {
+          b.typeVal = Math.max(0, Math.min(b.models.length - 1, Math.round(val)));
+          matched = true;
+        }
+      }
+      forEachAllParams((b, p) => {
+        if (p.id === paramId) {
+          p.val = (p.type === 'toggle' || p.type === 'select') ? Math.round(val) : Number(val.toFixed(1));
+          matched = true;
+        }
+      });
+      return matched;
+    }
+
+    // =========================================================
+    // 5. Preset Save & Reset
+    // =========================================================
+    function recordChange(key, val) {
+      sessionChanges[key] = val;
+      if (!isDirty) {
+        isDirty = true;
+        renderPresetHeader();
+      }
+    }
+
+    async function saveCurrentPreset() {
+      if (saveInProgress) return;
+      if (!tonexChar) {
+        addLog('TONEX not connected: please connect TONEX first to save to device.');
+        return;
+      }
+      if (syncInProgress) {
+        addLog('Sync in progress. Please press SAVE again once finished.');
+        return;
+      }
+
+      const targetSlot = activePreset;
+      saveInProgress = true;
+      saveProgressText = 'READ...';
+      ignoreExternalSlotUntil = Date.now() + 12000;
+      renderPresetHeader();
+
+      try {
+        addLog(`-> Starting hardware SAVE: ${presetCode(targetSlot)}`);
+
+        // 1) Read full preset of current slot (30,365B incl. tone model)
+        const full = await fetchFullPresetSlot(targetSlot, 5500);
+        if (!full || !full.body) {
+          throw new Error('Full preset read timed out (81 04 03 -> 81 08 03)');
+        }
+
+        // 2) Patch current UI (BLOCKS) parameters into body & build 81 08 03 frame
+        const patchedBody = patchFullPresetBody(full.body, targetSlot);
+        const saveFrame = buildSaveFullPresetFrame(patchedBody);
+
+        // 3) Register ACK waiter & send in chunks
+        const ackPromise = waitSaveAck(4500);
+        await writeTonexChunked(saveFrame, (sent, total) => {
+          const pct = Math.round((sent / total) * 100);
+          saveProgressText = `${pct}%`;
+          renderPresetHeader();
+        });
+
+        saveProgressText = 'VERIFY...';
+        renderPresetHeader();
+        const ackOk = await ackPromise;
+        if (!ackOk) {
+          throw new Error('Did not receive device save ACK (06 06).');
+        }
+
+        // 4) Re-fetch metadata & re-confirm active slot (matching official app)
+        await sleep(80);
+        const refreshed = await fetchPresetSlot(targetSlot, 900);
+        if (refreshed && refreshed.floats) {
+          applyFloatArrayToBlocks(refreshed.floats);
+          lastSyncOk = true;
+        }
+        await sleep(60);
+        const reselectPayload = [0xB9, 0x03, 0x81, 0x07, 0x03, 0x82, 0x03, 0x00, 0x80, 0x12, 0x03, 0xB9, 0x01, targetSlot];
+        await writeTonex(buildFrame(reselectPayload));
+
+        // 5) Clear local overrides & dirty state
+        delete store.presets[String(targetSlot)];
+        persistStore();
+        sessionChanges = {};
+        isDirty = false;
+        addLog(`SAVE complete (written to device): ${presetCode(targetSlot)}`);
+      } catch (e) {
+        addLog(`SAVE failed: ${e.message}`);
+      } finally {
+        saveInProgress = false;
+        saveProgressText = '';
+        ignoreExternalSlotUntil = Date.now() + 800;
+        renderAll();
+      }
+    }
+
+    async function applySavedOverrides(presetIdx, sendToDevice = true) {
+      const saved = store.presets[String(presetIdx)];
+      if (!saved || !saved.changes) return;
+      const entries = Object.entries(saved.changes);
+      if (entries.length === 0) return;
+
+      entries.sort(([a], [b]) => (a.startsWith('type:') ? -1 : b.startsWith('type:') ? 1 : 0));
+
+      for (const [key, val] of entries) {
+        const [kind, target] = key.split(':');
+        if (kind === 'power') {
+          const b = getBlock(target);
+          if (b && b.powerId !== null) {
+            b.on = !!val;
+            if (sendToDevice) await sendParam(b.powerId, b.on ? 1.0 : 0.0);
+          }
+        } else if (kind === 'post') {
+          const b = getBlock(target);
+          if (b && b.postId !== null) {
+            b.post = !!val;
+            if (sendToDevice) await sendParam(b.postId, b.post ? 1.0 : 0.0);
+          }
+        } else if (kind === 'type') {
+          const b = getBlock(target);
+          if (b && b.typeParamId !== undefined) {
+            b.typeVal = val;
+            if (sendToDevice) await sendParam(b.typeParamId, val);
+          }
+        } else if (kind === 'param') {
+          const pId = parseInt(target, 10);
+          applyRemoteParam(pId, val);
+          if (sendToDevice) await sendParam(pId, val);
+        }
+      }
+      addLog(`Saved overrides applied: ${presetCode(presetIdx)} (${entries.length})`);
+      renderAll();
+    }
+
+    function resetSavedPreset() {
+      const pKey = String(activePreset);
+      if (!store.presets[pKey]) return;
+      delete store.presets[pKey];
+      persistStore();
+      sessionChanges = {};
+      isDirty = false;
+      addLog(`Reset saved overrides: ${presetCode(activePreset)}`);
+      sendPreset(activePreset);
+    }
+
+    function toggleMidiMode() {
+      store.midiToggleMode = !store.midiToggleMode;
+      persistStore();
+      renderMidiMode();
+    }
+
+    function copyRxDump() {
+      if (rawRxHistory.length === 0 && charLogs.length === 0) {
+        alert('No RX data yet. Connect TONEX and switch a preset first.');
+        return;
+      }
+      const lines = [
+        ...charLogs,
+        ...rawRxHistory.map(r => `[${r.time} len=${r.len} crc=${r.crcOk}] ${r.fullHex}`)
+      ];
+      const text = lines.join('\n');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert('Characteristics and RX packets copied to clipboard.'));
+      } else {
+        prompt('Please copy the text below:', text);
+      }
+    }
+
+    // =========================================================
+    // 6. UI Rendering
+    // =========================================================
+    function changeBank(dir) {
+      currentBank = (currentBank + dir + 10) % 10;
+      renderPresetSlots();
+    }
+
+    function renderAll() {
+      renderBattery();
+      renderPresetHeader();
+      renderPresetSlots();
+      renderPedalGrid();
+      renderEditor();
+      renderMidiMode();
+    }
+
+    function renderBattery() {
+      const el = document.getElementById('batBadge');
+      if (batteryLevel === null) {
+        el.className = 'bat-badge';
+        return;
+      }
+      el.className = 'bat-badge show' + (batteryLevel <= 20 ? ' low' : '');
+      el.innerText = `🔋 ${batteryLevel}%`;
+    }
+
+    function renderPresetHeader() {
+      const pKey = String(activePreset);
+      const hasSave = !!(store.presets[pKey] && store.presets[pKey].changes && Object.keys(store.presets[pKey].changes).length);
+      const cached = presetCache[activePreset];
+      const bColor = bankColors[Math.floor(activePreset / 3)] || '#f97316';
+
+      const led = document.getElementById('bankLed');
+      led.style.background = bColor;
+      led.style.boxShadow = `0 0 7px ${bColor}`;
+
+      document.getElementById('activePresetCode').innerText = presetCode(activePreset);
+      document.getElementById('activePresetPc').innerText = `(PC ${activePreset})`;
+      document.getElementById('activePresetName').innerText = cached ? cached.name : '';
+
+      const badge = document.getElementById('syncBadge');
+      if (syncInProgress && syncProgressText) {
+        badge.className = 'sync-dot busy';
+        badge.innerText = syncProgressText;
+      } else {
+        badge.className = 'sync-dot' + (lastSyncOk ? ' ok' : '');
+        badge.innerText = lastSyncOk ? 'Synced' : 'Unsynced';
+      }
+
+      const saveBtn = document.getElementById('btnSave');
+      saveBtn.disabled = saveInProgress;
+      saveBtn.className = 'save-btn' + (saveInProgress ? ' saving' : (isDirty ? ' dirty' : ''));
+      saveBtn.innerText = saveInProgress ? (saveProgressText || 'SAVING') : (isDirty ? 'SAVE*' : 'SAVE');
+
+      document.getElementById('btnReset').className = 'reset-btn' + (hasSave ? '' : ' hidden');
+    }
+
+    function renderPresetSlots() {
+      const container = document.getElementById('presetSlots');
+      container.innerHTML = '';
+      const bColor = bankColors[currentBank] || '#f97316';
+      ['A', 'B', 'C'].forEach((letter, idx) => {
+        const pIdx = currentBank * 3 + idx;
+        const saved = store.presets[String(pIdx)];
+        const hasSave = !!(saved && saved.changes && Object.keys(saved.changes).length);
+        const cached = presetCache[pIdx];
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn' + (activePreset === pIdx ? ' active' : '') + (hasSave ? ' has-save' : '');
+        if (activePreset !== pIdx) {
+          btn.style.borderTop = `2px solid ${bColor}`;
+        }
+        btn.innerHTML = `
+          <span>${currentBank + 1}${letter}</span>
+          ${cached && cached.name ? `<span class="slot-sub">${cached.name}</span>` : ''}
+        `;
+        btn.onclick = () => sendPreset(pIdx);
+        container.appendChild(btn);
+      });
+    }
+
+    function renderPedalGrid() {
+      const container = document.getElementById('pedalGrid');
+      container.innerHTML = '';
+
+      BLOCKS.forEach(b => {
+        const subText = b.models ? b.models[b.typeVal].name : (b.postId !== null ? (b.post ? 'POST' : 'PRE') : 'MODEL');
+        const tile = document.createElement('div');
+        tile.className = `pedal-tile ${b.span2 ? 'span-2' : ''} ${b.id === selectedBlock ? 'selected' : ''} ${b.on ? 'on' : ''}`;
+        tile.innerHTML = `
+          <div class="pedal-top" onclick="selectBlock('${b.id}')">
+            <div class="pedal-name">${b.name}</div>
+            <div class="pedal-sub">${subText}</div>
+          </div>
+          ${b.powerId !== null
+            ? `<button class="pedal-foot" onclick="toggleBlock('${b.id}')"><span class="led"></span>${b.on ? 'ON' : 'OFF'}</button>`
+            : `<button class="pedal-foot" onclick="selectBlock('${b.id}')"><span class="led"></span>EQ</button>`}
+        `;
+        container.appendChild(tile);
+      });
+    }
+
+    function selectBlock(id) {
+      selectedBlock = id;
+      renderPedalGrid();
+      renderEditor();
+    }
+
+    function renderEditor() {
+      const b = getBlock(selectedBlock);
+      const panel = document.getElementById('editorPanel');
+      let html = `
+        <div class="editor-header">
+          <div class="editor-title">${b.title}${b.powerCC !== null && b.powerCC !== undefined ? `<span class="editor-cc">(CC ${b.powerCC})</span>` : ''}</div>
+          <div class="header-actions">
+            ${b.postId !== null ? `<button class="pos-btn ${b.post ? 'post' : ''}" onclick="togglePost('${b.id}')">${b.post ? 'POST' : 'PRE'}</button>` : ''}
+            ${b.powerId !== null ? `<button class="power-btn ${b.on ? 'on' : ''}" onclick="toggleBlock('${b.id}')">${b.on ? 'ON' : 'OFF'}</button>` : ''}
+          </div>
+        </div>
+      `;
+
+      if (b.models) {
+        html += `
+          <div class="control-row">
+            <label>FX Type <span class="param-cc">(CC ${b.typeCC})</span></label>
+            <select class="type-select" onchange="changeFxType('${b.id}', this.value)">
+              ${b.models.map((m, i) => `<option value="${i}" ${b.typeVal === i ? 'selected' : ''}>${m.name}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }
+
+      const params = getActiveParams(b);
+      html += `<div class="params-grid">`;
+      params.forEach((p, idx) => {
+        const ccTag = p.cc ? `<span class="param-cc">(CC ${p.cc})</span>` : '';
+        if (p.type === 'toggle') {
+          html += `
+            <div class="control-row" style="margin-bottom:0;">
+              <label>${p.name} ${ccTag}</label>
+              <button class="toggle-pill ${p.val ? 'active' : ''}" onclick="toggleDiscreteParam('${b.id}', ${idx})">${p.val ? 'ON' : 'OFF'}</button>
+            </div>
+          `;
+        } else if (p.type === 'select') {
+          html += `
+            <div class="control-row" style="margin-bottom:0;">
+              <label>${p.name} ${ccTag}</label>
+              <select class="type-select" onchange="updateDiscreteParam('${b.id}', ${idx}, this.value)">
+                ${p.options.map((opt, i) => `<option value="${i}" ${Math.round(p.val) === i ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="param-item">
+              <div class="param-top">
+                <span>${p.name} ${ccTag}</span>
+                <span class="param-val" id="val_${p.id}">${p.val}</span>
+              </div>
+              <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.val}"
+                oninput="updateParamById('${b.id}', ${p.id}, this.value, false)"
+                onchange="updateParamById('${b.id}', ${p.id}, this.value, true)">
+            </div>
+          `;
+        }
+      });
+      html += `</div>`;
+      panel.innerHTML = html;
+    }
+
+    function renderMidiMode() {
+      const btn = document.getElementById('btnMidiMode');
+      btn.className = 'toggle-pill' + (store.midiToggleMode ? ' active' : '');
+      btn.innerText = store.midiToggleMode ? 'Auto-Conversion' : 'Fixed (0/127)';
+    }
+
+    // =========================================================
+    // 7. Block & Parameter Controls
+    // =========================================================
+    function toggleBlock(blockId, forceState = null) {
+      const b = getBlock(blockId);
+      if (!b || b.powerId === null) return;
+      b.on = forceState !== null ? forceState : !b.on;
+      recordChange(`power:${b.id}`, b.on ? 1 : 0);
+      sendParam(b.powerId, b.on ? 1.0 : 0.0, `${b.name} ${b.on ? 'ON' : 'OFF'}`);
+      renderPedalGrid();
+      if (selectedBlock === blockId) renderEditor();
+    }
+
+    function togglePost(blockId, forceState = null) {
+      const b = getBlock(blockId);
+      if (!b || b.postId === null) return;
+      b.post = forceState !== null ? forceState : !b.post;
+      recordChange(`post:${b.id}`, b.post ? 1 : 0);
+      sendParam(b.postId, b.post ? 1.0 : 0.0, `${b.name} ${b.post ? 'POST' : 'PRE'}`);
+      renderPedalGrid();
+      if (selectedBlock === blockId) renderEditor();
+    }
+
+    function changeFxType(blockId, idxStr) {
+      const b = getBlock(blockId);
+      const idx = Math.max(0, Math.min(b.models.length - 1, parseInt(idxStr, 10)));
+      b.typeVal = idx;
+      recordChange(`type:${b.id}`, idx);
+      sendParam(b.typeParamId, idx, `${b.name} Type: ${b.models[idx].name}`);
+      renderPedalGrid();
+      renderEditor();
+    }
+
+    function toggleDiscreteParam(blockId, pIdx) {
+      const b = getBlock(blockId);
+      const p = getActiveParams(b)[pIdx];
+      p.val = p.val ? 0 : 1;
+      recordChange(`param:${p.id}`, p.val);
+      sendParam(p.id, p.val, `${b.name} ${p.name}`);
+      renderEditor();
+    }
+
+    function updateDiscreteParam(blockId, pIdx, valStr) {
+      const b = getBlock(blockId);
+      const p = getActiveParams(b)[pIdx];
+      p.val = Math.max(0, Math.min(p.options.length - 1, parseInt(valStr, 10)));
+      recordChange(`param:${p.id}`, p.val);
+      sendParam(p.id, p.val, `${b.name} ${p.name}: ${p.options[p.val]}`);
+      renderEditor();
+    }
+
+    const paramTimers = {};
+    function updateParamById(blockId, paramId, valStr, immediate = false) {
+      const b = getBlock(blockId);
+      let targetParam = null;
+      forEachAllParams((blk, p) => { if (p.id === paramId) targetParam = p; });
+      if (!targetParam) return;
+
+      const val = Number(parseFloat(valStr).toFixed(1));
+      targetParam.val = val;
+      recordChange(`param:${paramId}`, val);
+
+      const el = document.getElementById(`val_${paramId}`);
+      if (el) el.innerText = val;
+
+      clearTimeout(paramTimers[paramId]);
+      if (immediate) {
+        sendParam(paramId, val, `${b.name} ${targetParam.name}`);
+      } else {
+        paramTimers[paramId] = setTimeout(() => {
+          sendParam(paramId, val, `${b.name} ${targetParam.name}`);
+        }, 40);
+      }
+    }
+
+    // =========================================================
+    // 8. Bluetooth Connection & BLE MIDI Parser
+    // =========================================================
+    async function connectTonex() {
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'TONEX' }],
+          optionalServices: [TONEX_SERVICE_UUID]
+        });
+
+        device.ongattserverdisconnected = () => {
+          tonexChar = null;
+          rxBuffer = [];
+          inFrame = false;
+          lastSyncOk = false;
+          syncInProgress = false;
+          saveInProgress = false;
+          saveProgressText = '';
+          tunerActive = false;
+          tunerNote = null;
+          tunerCents = 0;
+          if (pendingFullPresetResolve) { pendingFullPresetResolve(null); pendingFullPresetResolve = null; }
+          if (pendingSaveAckResolve) { pendingSaveAckResolve(false); pendingSaveAckResolve = null; }
+          batteryLevel = null;
+          document.getElementById('btnTonex').classList.remove('connected');
+          document.getElementById('btnSync').classList.remove('syncing');
+          renderTunerVisibility();
+          renderTunerMeter();
+          addLog('TONEX disconnected');
+          renderAll();
+        };
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(TONEX_SERVICE_UUID);
+
+        charLogs.length = 0;
+        const chars = await service.getCharacteristics();
+        chars.forEach(c => {
+          const p = c.properties;
+          const line = `CHAR ${c.uuid.slice(0,8)} [R:${+p.read} W:${+p.write} WnR:${+p.writeWithoutResponse} N:${+p.notify} I:${+p.indicate}]`;
+          charLogs.push(line);
+          addLog(line);
+        });
+
+        tonexChar = await service.getCharacteristic(TONEX_WRITE_UUID);
+
+        const notifyChar = await service.getCharacteristic(TONEX_NOTIFY_UUID);
+        await notifyChar.startNotifications();
+        notifyChar.oncharacteristicvaluechanged = handleTonexNotify;
+
+        document.getElementById('btnTonex').classList.add('connected');
+        addLog(`TONEX connected: ${device.name}`);
+
+        // Auto-run sync after official app handshake
+        await writeTonex(HANDSHAKE_HELLO);
+        await sleep(150);
+        await writeTonex(HANDSHAKE_STATE);
+        await sleep(180);
+        requestSync(false);
+      } catch (e) {
+        addLog(`TONEX Error: ${e.message}`);
+      }
+    }
+
+    async function connectChocolate() {
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [BLE_MIDI_SERVICE]
+        });
+
+        device.ongattserverdisconnected = () => {
+          document.getElementById('btnMidi').classList.remove('connected');
+          addLog('Chocolate disconnected');
+        };
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
+        const midiChar = await service.getCharacteristic(BLE_MIDI_CHAR);
+
+        await midiChar.startNotifications();
+        midiChar.oncharacteristicvaluechanged = handleMidiMessage;
+
+        document.getElementById('btnMidi').classList.add('connected');
+        addLog(`Chocolate connected: ${device.name}`);
+      } catch (e) {
+        addLog(`Chocolate Error: ${e.message}`);
+      }
+    }
+
+    function handleMidiMessage(event) {
+      const data = viewToBytes(event.target.value);
+      if (data.length < 3) return;
+
+      let i = 1;
+      let runningStatus = 0;
+
+      while (i < data.length) {
+        if ((data[i] & 0x80) !== 0) i++;
+        if (i >= data.length) break;
+
+        let statusByte = data[i];
+        if ((statusByte & 0x80) !== 0) {
+          runningStatus = statusByte;
+          i++;
+        } else {
+          statusByte = runningStatus;
+        }
+
+        const type = statusByte & 0xF0;
+        if (type === 0xC0 && i < data.length) {
+          const pc = data[i++];
+          addLog(`MIDI PC ${pc}`);
+          if (pc < 30) sendPreset(pc);
+        } else if (type === 0xB0 && i + 1 < data.length) {
+          const cc = data[i++];
+          const val = data[i++];
+          processMidiCC(cc, val);
+        } else {
+          i++;
+        }
+      }
+    }
+
+    function processMidiCC(d1, d2) {
+      addLog(`MIDI CC ${d1} = ${d2}`);
+
+      if (d1 === 86 && d2 >= 64) { sendPreset(activePreset - 1); return; }
+      if (d1 === 87 && d2 >= 64) { sendPreset(activePreset + 1); return; }
+      if (d1 === 127 && d2 < 30) { sendPreset(d2); return; }
+
+      for (const b of BLOCKS) {
+        if (b.powerCC === d1) {
+          if (store.midiToggleMode) {
+            const now = Date.now();
+            if (d2 >= 64) {
+              lastMidiHighTime[d1] = now;
+              toggleBlock(b.id, null);
+            } else if (now - (lastMidiHighTime[d1] || 0) > 400) {
+              toggleBlock(b.id, null);
+            }
+          } else {
+            toggleBlock(b.id, d2 >= 64);
+          }
+          return;
+        }
+        if (b.postCC === d1) { togglePost(b.id, d2 >= 64); return; }
+        if (b.typeCC === d1) { changeFxType(b.id, d2); return; }
+      }
+
+      let handled = false;
+      forEachAllParams((b, p) => {
+        if (handled || p.cc !== d1) return;
+        handled = true;
+        if (p.type === 'toggle') {
+          p.val = d2 >= 64 ? 1 : 0;
+        } else if (p.type === 'select') {
+          p.val = Math.min(p.options.length - 1, d2 >= 64 ? 1 : 0);
+        } else {
+          p.val = Number((p.min + (d2 / 127) * (p.max - p.min)).toFixed(1));
+        }
+        recordChange(`param:${p.id}`, p.val);
+        sendParam(p.id, p.val, `${b.name} ${p.name}`);
+        renderEditor();
+      });
+    }
+
+    function addLog(msg) {
+      const el = document.getElementById('log');
+      el.innerHTML += `[${new Date().toLocaleTimeString()}] ${msg}<br>`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    renderAll();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
