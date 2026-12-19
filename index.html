@@ -167,7 +167,6 @@
       display: flex; align-items: center; justify-content: space-between;
       margin-top: 8px; gap: 8px;
     }
-    .preset-status { display: flex; align-items: center; gap: 6px; }
     .preset-actions { display: flex; align-items: center; gap: 6px; }
     .sync-dot {
       font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px;
@@ -376,11 +375,9 @@
     <div class="preset-slots" id="presetSlots"></div>
 
     <div class="preset-footer">
-      <div class="preset-status">
-        <button id="btnTuner" class="tuner-btn" onclick="toggleTuner()" title="Tuner ON/OFF">TUNER</button>
-        <span class="sync-dot" id="syncBadge" onclick="requestSync(true)" title="Tap to re-sync">Unsynced</span>
-      </div>
+      <button id="btnTuner" class="tuner-btn" onclick="toggleTuner()" title="Tuner ON/OFF">TUNER</button>
       <div class="preset-actions">
+        <span class="sync-dot" id="syncBadge" onclick="requestSync(true)" title="Tap to re-sync">Unsynced</span>
         <button id="btnReset" class="reset-btn hidden" onclick="resetSavedPreset()" title="Reset saved overrides">↺</button>
         <button id="btnSave" class="save-btn" onclick="saveCurrentPreset()">SAVE</button>
       </div>
