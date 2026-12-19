@@ -9,6 +9,7 @@
   <title>TXP Live</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0b0c10;
       --panel: #15171e;
       --panel-light: #1f222c;
@@ -30,15 +31,15 @@
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 10px; gap: 6px;
     }
-    .brand-wrap { display: flex; align-items: center; gap: 6px; padding-left: 6px; }
-    .brand { display: inline-flex; align-items: center; line-height: 1; }
+    .brand-wrap { display: flex; align-items: flex-end; gap: 6px; padding-left: 6px; }
+    .brand { display: inline-flex; align-items: flex-end; line-height: 1; }
     .brand-logo { display: block; height: 18.5px; width: auto; }
     .bat-badge {
-      font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 6px;
       background: var(--panel-light); border: 1px solid var(--border); color: #86efac;
       display: none;
     }
-    .bat-badge.show { display: inline-block; }
+    .bat-badge.show { display: inline-flex; align-items: center; }
     .bat-badge.low { color: #f87171; border-color: #7f1d1d; }
 
     .conn-group { display: flex; gap: 5px; align-items: center; }
@@ -285,7 +286,54 @@
     }
     .param-cc { font-size: 10px; color: var(--muted); font-weight: 600; margin-left: 4px; }
     .param-val { color: var(--accent); font-family: inherit; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); height: 8px; cursor: pointer; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 0%), #0f1117 var(--pct, 0%), #0f1117 100%);
+      box-shadow: inset 0 0 0 1px #2b303d;
+      outline: none;
+      cursor: pointer;
+      margin: 7px 0 3px;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0c10;
+      box-shadow: 0 0 0 1px rgba(255, 169, 20, 0.35);
+      margin-top: -6px;
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #0f1117;
+      box-shadow: inset 0 0 0 1px #2b303d;
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0c10;
+      cursor: pointer;
+    }
 
     /* MIDI Toggle Option Bar */
     .midi-bar {
@@ -1751,6 +1799,7 @@
             </div>
           `;
         } else {
+          const pct = p.max > p.min ? Math.max(0, Math.min(100, ((p.val - p.min) / (p.max - p.min)) * 100)) : 0;
           html += `
             <div class="param-item">
               <div class="param-top">
@@ -1758,8 +1807,9 @@
                 <span class="param-val" id="val_${p.id}">${p.val}</span>
               </div>
               <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.val}"
-                oninput="updateParamById('${b.id}', ${p.id}, this.value, false)"
-                onchange="updateParamById('${b.id}', ${p.id}, this.value, true)">
+                style="--pct:${pct.toFixed(2)}%"
+                oninput="updateRangeFill(this); updateParamById('${b.id}', ${p.id}, this.value, false)"
+                onchange="updateRangeFill(this); updateParamById('${b.id}', ${p.id}, this.value, true)">
             </div>
           `;
         }
@@ -1826,6 +1876,14 @@
     }
 
     const paramTimers = {};
+    function updateRangeFill(el) {
+      const min = parseFloat(el.min) || 0;
+      const max = parseFloat(el.max) || 10;
+      const val = parseFloat(el.value) || 0;
+      const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+      el.style.setProperty('--pct', pct.toFixed(2) + '%');
+    }
+
     function updateParamById(blockId, paramId, valStr, immediate = false) {
       const b = getBlock(blockId);
       let targetParam = null;
