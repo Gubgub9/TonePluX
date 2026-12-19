@@ -49,14 +49,10 @@
     }
     .conn-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
     .conn-btn.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .sync-btn {
-      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel-light); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
-    }
-    .sync-btn.syncing { color: var(--accent); border-color: var(--accent); }
     .tuner-btn {
-      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel-light); color: var(--text); font-size: 11px; font-weight: 900; cursor: pointer;
+      height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-size: 11px; font-weight: 900;
+      cursor: pointer; flex-shrink: 0;
     }
     .tuner-btn.active {
       background: var(--green); color: #000; border-color: var(--green);
@@ -171,10 +167,11 @@
       display: flex; align-items: center; justify-content: space-between;
       margin-top: 8px; gap: 8px;
     }
+    .preset-status { display: flex; align-items: center; gap: 6px; }
     .preset-actions { display: flex; align-items: center; gap: 6px; }
     .sync-dot {
       font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px;
-      background: #1e293b; color: var(--muted); flex-shrink: 0;
+      background: #1e293b; color: var(--muted); flex-shrink: 0; cursor: pointer;
     }
     .sync-dot.ok { background: #1e3a8a; color: #93c5fd; }
     .sync-dot.busy { background: #332408; color: #ffa914; }
@@ -333,8 +330,6 @@
       <button id="btnMidi" class="conn-btn" onclick="connectChocolate()">
         <span class="dot"></span> MIDI
       </button>
-      <button id="btnTuner" class="tuner-btn" onclick="toggleTuner()" title="Tuner ON/OFF">TUNER</button>
-      <button id="btnSync" class="sync-btn" onclick="requestSync(true)" title="Re-sync device state">🔄</button>
     </div>
   </div>
 
@@ -381,7 +376,10 @@
     <div class="preset-slots" id="presetSlots"></div>
 
     <div class="preset-footer">
-      <span class="sync-dot" id="syncBadge">Unsynced</span>
+      <div class="preset-status">
+        <button id="btnTuner" class="tuner-btn" onclick="toggleTuner()" title="Tuner ON/OFF">TUNER</button>
+        <span class="sync-dot" id="syncBadge" onclick="requestSync(true)" title="Tap to re-sync">Unsynced</span>
+      </div>
       <div class="preset-actions">
         <button id="btnReset" class="reset-btn hidden" onclick="resetSavedPreset()" title="Reset saved overrides">↺</button>
         <button id="btnSave" class="save-btn" onclick="saveCurrentPreset()">SAVE</button>
@@ -819,7 +817,6 @@
       if (syncInProgress || saveInProgress) return;
       syncInProgress = true;
       syncProgressText = 'Syncing...';
-      document.getElementById('btnSync').classList.add('syncing');
       renderPresetHeader();
 
       try {
@@ -860,12 +857,11 @@
           lastSyncOk = true;
           addLog(`<- Sync complete (${syncedCount}/30 slots)`);
         } else {
-          addLog('No sync response (click 🔄 to retry)');
+          addLog('No sync response (tap Unsynced to retry)');
         }
       } finally {
         syncInProgress = false;
         syncProgressText = '';
-        document.getElementById('btnSync').classList.remove('syncing');
         renderAll();
       }
     }
@@ -1881,7 +1877,6 @@
           if (pendingSaveAckResolve) { pendingSaveAckResolve(false); pendingSaveAckResolve = null; }
           batteryLevel = null;
           document.getElementById('btnTonex').classList.remove('connected');
-          document.getElementById('btnSync').classList.remove('syncing');
           renderTunerVisibility();
           renderTunerMeter();
           addLog('TONEX disconnected');
